@@ -10,6 +10,7 @@ const BAND = {
     maxRows: 10,
     bodyColumns: 100,
     scroll: { offset: 0, bodyRows: 10 },
+    view: {},
   },
 } as const
 
@@ -29,12 +30,14 @@ test('the band shows a warm cache and the stats, on every surface', async ($, on
   on('prompt.submit', (_, e) => e)
 
   // A prompt restarts the cache clock.
-  await $.prompt.submit({ text: 'hello' })
+  await $.prompt.submit({ text: 'hello' } as never)
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
     expect(await ui.find({ type: 'Text', text: /WARM/ })).toBeTruthy()
     expect(await ui.find({ type: 'Text', text: /108k/ })).toBeTruthy()
+    // The Keep warm button sits in the band.
+    expect(await ui.find({ key: 'keepwarm' })).toBeTruthy()
     await ui.unmount()
   }
 })

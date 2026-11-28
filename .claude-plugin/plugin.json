@@ -17,6 +17,18 @@
       "title": "Cache-write price override ($/MTok)",
       "description": "Leave at 0 to use the built-in list-price table. Set it to your model's 1-hour cache-write price if the model shows n/a.",
       "default": 0
+    },
+    "animate": {
+      "type": "boolean",
+      "title": "Subtle animations",
+      "description": "A slow glint while the cache is healthy, a breathing edge when it runs low, a blink when it is about to lapse. Turn off for a perfectly still band.",
+      "default": true
+    },
+    "keepWarmHours": {
+      "type": "number",
+      "title": "Keep warm window (hours)",
+      "description": "How long the Keep warm button keeps the cache alive before it stops by itself.",
+      "default": 4
     }
   }
 }
