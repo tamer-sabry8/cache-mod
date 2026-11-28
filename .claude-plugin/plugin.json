@@ -1,0 +1,22 @@
+{
+  "name": "cache-clock",
+  "version": "0.1.0",
+  "description": "A live band above the prompt: how long your prompt cache stays warm, as a draining bar, plus context size, rewrite cost, usage limits and session spend.",
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "cacheTtl": {
+      "type": "string",
+      "title": "Prompt cache lifetime",
+      "description": "How long your cache stays warm after a request. Subscription sessions use 1h; API-key sessions default to 5m.",
+      "default": "1h",
+      "options": ["1h", "5m"]
+    },
+    "writeRatePerMTok": {
+      "type": "number",
+      "title": "Cache-write price override ($/MTok)",
+      "description": "Leave at 0 to use the built-in list-price table. Set it to your model's 1-hour cache-write price if the model shows n/a.",
+      "default": 0
+    }
+  }
+}

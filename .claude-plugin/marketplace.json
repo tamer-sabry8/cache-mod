@@ -1,0 +1,11 @@
+{
+  "name": "cache-clock",
+  "owner": { "name": "Tamer Sabry" },
+  "plugins": [
+    {
+      "name": "cache-clock",
+      "source": "./",
+      "description": "A live band above the prompt: how long your prompt cache stays warm, as a draining gauge, plus context size, rewrite cost, usage limits and session spend."
+    }
+  ]
+}
