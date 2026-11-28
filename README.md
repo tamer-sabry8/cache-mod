@@ -2,14 +2,11 @@
 
 A live band above your prompt that shows how long your prompt cache stays warm.
 
-```
-● cache warm 41:12 ████████████████░░░░░░░░░
-ctx 108k  |  rewrite if cold ≈ $1.73  |  5h 9% · week 59%  |  session $0.92
-```
+![cache-clock showing a warm cache with 59:50 left](docs/warm.png)
 
-- A bar drains as the cache ages: green above half, yellow above 20%, red below, and `○ cache COLD` once it lapses.
-- While the model is working the bar is full and cyan, because every request refreshes the cache.
-- Shows context size, the estimated cost of re-writing it if the cache is cold, your 5-hour and weekly usage windows, and session spend.
+- A gauge drains as the cache ages. Color means one thing, the health of the cache: green while it has time, amber in its last fifth, red (`COLD`) once it lapses. Everything else is neutral.
+- While the model is working it reads `LIVE`, because every request refreshes the cache.
+- Shows context size and the estimated cost of re-writing it if the cache is cold. Where your plan reports them, it also shows your 5-hour and weekly usage windows and session spend.
 - `/cacheclock` hides or shows the band. It stays out of the way while a survey is up.
 
 ## How it works

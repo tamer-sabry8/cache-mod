@@ -16,7 +16,7 @@ const WRITE_RATES: Array<[RegExp, number]> = [
 
 const TTL_MS = { '1h': 3_600_000, '5m': 300_000 } as const
 
-const INK = { ok: '#4ade80', warn: '#fbbf24', hot: '#f87171', live: '#67e8f9' } as const
+const INK = { ok: '#4ade80', warn: '#fbbf24', hot: '#f87171' } as const
 const EIGHTHS = ' ▏▎▍▌▋▊▉█'
 
 const rateFor = (model: string, ttl: '1h' | '5m', override: number) => {
@@ -35,32 +35,30 @@ const clock = (ms: number) => {
 
 const tokens = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n))
 
-// The last fifth of the clock is red, the next 30% amber, the rest green.
-const zone = (f: number) => (f < 0.2 ? INK.hot : f < 0.5 ? INK.warn : INK.ok)
+// Colour has one meaning: the health of the cache. Green while it has time,
+// amber in its last fifth, red once it lapses. Everything else stays neutral.
+const zone = (f: number) => (f < 0.2 ? INK.warn : INK.ok)
 
-type Cell = { ch: string; color?: string; isTrack?: boolean }
+type Cell = { ch: string; isTrack?: boolean }
 
-// A gauge with eighth-cell precision. Each cell keeps the colour of the time
-// it stands for, so the tail turns amber and then red as the clock drains.
-const gauge = (fraction: number, width: number, isLive: boolean): Cell[] => {
+// A gauge with eighth-cell precision, drawn in one colour by the caller.
+const gauge = (fraction: number, width: number): Cell[] => {
   const exact = Math.min(1, Math.max(0, fraction)) * width
   const full = Math.floor(exact)
   const part = Math.round((exact - full) * 8)
   const cells: Cell[] = []
   for (let i = 0; i < width; i++) {
-    const color = isLive ? INK.live : zone((i + 0.5) / width)
-    if (i < full) cells.push({ ch: '█', color })
-    else if (i === full && part > 0) cells.push({ ch: EIGHTHS[part] ?? '█', color })
+    if (i < full) cells.push({ ch: '█' })
+    else if (i === full && part > 0) cells.push({ ch: EIGHTHS[part] ?? '█' })
     else cells.push({ ch: '─', isTrack: true })
   }
   return cells
 }
 
-// Five-cell meter for a usage window; colour follows how close the limit is.
+// Five-cell meter for a usage window, neutral on purpose.
 const meter = (percent: number) => {
   const on = Math.round(Math.min(100, Math.max(0, percent)) / 20)
-  const color = percent >= 85 ? INK.hot : percent >= 60 ? INK.warn : INK.ok
-  return { on, off: 5 - on, color }
+  return { on, off: 5 - on }
 }
 
 export const register: Register = (on, options) => {
@@ -134,17 +132,18 @@ export const register: Register = (on, options) => {
 
     const columns = e.props.bodyColumns
     const width = Math.max(12, Math.min(36, columns - 44))
-    const accent = isWorking ? INK.live : isWarm ? zone(fraction) : INK.hot
+    // Neutral while the model works: the cache is being refreshed, nothing to judge.
+    const accent: string | undefined = isWorking ? undefined : isWarm ? zone(fraction) : INK.hot
     const label = isWorking ? 'LIVE' : isWarm ? 'WARM' : 'COLD'
     const glyph = isWorking ? '◉' : isWarm ? '●' : '○'
     const readout = isWorking ? 'refreshing' : isWarm ? clock(left) : `lapsed ${clock(-left)} ago`
-    const cells = gauge(isWorking ? 1 : fraction, width, isWorking)
+    const cells = gauge(isWorking ? 1 : fraction, width)
     const isCold = !isWarm && !isWorking
 
-    const stat = (name: string, value: string, color?: string) => (
+    const stat = (name: string, value: string) => (
       <Text>
         <Text dimColor>{name} </Text>
-        <Text color={color} weight="semibold" tabular>
+        <Text weight="semibold" tabular>
           {value}
         </Text>
       </Text>
@@ -155,9 +154,9 @@ export const register: Register = (on, options) => {
       return (
         <Text>
           <Text dimColor>{name} </Text>
-          <Text color={m.color}>{'▰'.repeat(m.on)}</Text>
+          <Text>{'▰'.repeat(m.on)}</Text>
           <Text dimColor>{'▱'.repeat(m.off)}</Text>
-          <Text color={m.color} weight="semibold" tabular>
+          <Text weight="semibold" tabular>
             {` ${Math.round(percent)}%`}
           </Text>
         </Text>
@@ -166,7 +165,7 @@ export const register: Register = (on, options) => {
 
     const chips = [
       stat('CTX', tokens(ctx)),
-      stat('REWRITE', isCold ? `${rewrite} on next message` : rewrite, isCold ? INK.hot : undefined),
+      stat('REWRITE', isCold ? `${rewrite} on next message` : rewrite),
     ]
     if (five) chips.push(usageStat('5H', five.percentUsed))
     if (week && columns >= 78) chips.push(usageStat('WEEK', week.percentUsed))
@@ -182,7 +181,7 @@ export const register: Register = (on, options) => {
           </Text>
           <Text>{'  '}</Text>
           {cells.map((c, i) => (
-            <Text key={`c${i}`} color={c.color} dimColor={c.isTrack}>
+            <Text key={`c${i}`} color={c.isTrack ? undefined : accent} dimColor={c.isTrack}>
               {c.ch}
             </Text>
           ))}
